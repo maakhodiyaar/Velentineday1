@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For My Sweetheart</title>
+    <style>
+        /* --- FONTS --- */
+        @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Montserrat:wght@300;500&display=swap');
+
+        /* --- MOBILE OPTIMIZED STYLES --- */
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #2e1510 0%, #0f0505 100%);
+            font-family: 'Montserrat', sans-serif;
+            color: white;
+            user-select: none;
+            /* CRITICAL FOR MOBILE: Prevents scrolling/zooming */
+            touch-action: none; 
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            outline: none;
+        }
+
+        /* --- UI OVERLAYS --- */
+        #ui-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; /* Let clicks pass through to 3D */
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+            box-sizing: border-box;
+            opacity: 0;
+            transition: opacity 1.5s ease-in-out;
+            z-index: 5;
+        }
+
+        header {
+            text-align: center;
+            margin-top: 20px;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+
+        h1 {
+            font-family: 'Dancing Script', cursive;
+            font-size: 3rem; /* Adjusted for mobile screens */
+            margin: 0;
+            background: linear-gradient(to right, #ff9a9e, #fad0c4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 10px rgba(255, 105, 180, 0.3));
+        }
+
+        p.subtitle {
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            color: rgba(255,255,255,0.6);
+            margin-top: -5px;
+            text-transform: uppercase;
+        }
+
+        /* --- FLAVOR BUTTONS --- */
+        .controls {
+            pointer-events: auto; /* Re-enable clicks for buttons */
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 50px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            margin: 0 auto 30px auto;
+        }
+
+        .flavor-btn {
+            width: 35px; /* Larger touch target */
+            height: 35px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.2);
+            transition: transform 0.2s, border-color 0.2s;
+        }
+        
+        .flavor-btn.active { border-color: #fff; transform: scale(1.2); box-shadow: 0 0 15px rgba(255,255,255,0.4); }
+        .f-dark { background: #3e1e14; }
+        .f-milk { background: #8b5a2b; }
+        .f-white { background: #f0e6d2; }
+        .f-pink { background: #ff9eb5; }
+
+        /* --- HINT ANIMATION --- */
+        #hint {
+            position: absolute;
+            top: 55%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            text-align: center;
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.8);
+            pointer-events: none;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0% { opacity: 0.3; } 50% { opacity: 1; } 100% { opacity: 0.3; } }
+
+        /* --- FINAL MESSAGE --- */
+        #final-card {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0.8);
+            width: 80%;
+            max-width: 350px;
+            background: rgba(20, 10, 10, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            border: 1px solid rgba(255, 105, 180, 0.3);
+            box-shadow: 0 0 50px rgba(255, 105, 180, 0.2);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s, transform 1s;
+            z-index: 100;
+        }
+        
+        #final-card.visible {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            pointer-events: auto;
+        }
+
+        button.reset-btn {
+            margin-top: 15px;
+            background: transparent;
+            color: #ff9eb5;
+            border: 1px solid #ff9eb5;
+            padding: 10px 30px;
+            border-radius: 30px;
+            font-size: 1rem;
+        }
+
+        /* --- START SCREEN --- */
+        #start-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #0f0505;
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: opacity 0.8s;
+        }
+        .start-btn {
+            margin-top: 20px;
+            padding: 15px 50px;
+            background: #ff69b4;
+            color: white;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            box-shadow: 0 0 20px rgba(255,105,180,0.4);
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce { 0%, 100% {transform: translateY(0);} 50% {transform: translateY(-10px);} }
+
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <h1 style="font-size: 2.5rem;">A Sweet Surprise</h1>
+        <p style="color: #aaa; margin-top:10px;">Turn on your sound</p>
+        <div class="start-btn">Tap to Open</div>
+    </div>
+
+    <div id="ui-layer">
+        <header>
+            <h1>Happy Chocolate Day</h1>
+            <p class="subtitle">You are my favorite flavor</p>
+        </header>
+
+        <div id="hint">Tap the heart to take a bite!</div>
+
+        <div class="controls">
+            <div class="flavor-btn f-dark active" onclick="setFlavor('dark', this)"></div>
+            <div class="flavor-btn f-milk" onclick="setFlavor('milk', this)"></div>
+            <div class="flavor-btn f-white" onclick="setFlavor('white', this)"></div>
+            <div class="flavor-btn f-pink" onclick="setFlavor('pink', this)"></div>
+        </div>
+    </div>
+
+    <div id="final-card">
+        <h1 style="font-size: 2rem;">My Heart is Yours</h1>
+        <p style="color: #ddd; line-height: 1.6; margin: 15px 0;">
+            Just like this chocolate, you make my life sweeter every single day.<br>
+            I love you! ❤️
+        </p>
+        <button class="reset-btn" onclick="resetExp()">One More?</button>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <audio id="bg-music" loop playsinline>
+        <source src="song.mp3" type="audio/mpeg">
+    </audio>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        // --- 1. SETUP ---
+        let scene, camera, renderer;
+        let heartMesh, innerSurprise;
+        let particles = [];
+        let raycaster, mouse;
+        
+        let bites = 0;
+        const maxBites = 8;
+        let isComplete = false;
+        let audioContext = null;
+
+        // Materials
+        const materials = {
+            dark: new THREE.MeshPhysicalMaterial({ color: 0x3e1e14, roughness: 0.2, metalness: 0.1, clearcoat: 0.8 }),
+            milk: new THREE.MeshPhysicalMaterial({ color: 0x8b5a2b, roughness: 0.3, metalness: 0.0, clearcoat: 0.6 }),
+            white: new THREE.MeshPhysicalMaterial({ color: 0xf6eee0, roughness: 0.4, metalness: 0.1, clearcoat: 0.5 }),
+            pink: new THREE.MeshPhysicalMaterial({ color: 0xff9eb5, roughness: 0.3, metalness: 0.0, clearcoat: 0.5 })
+        };
+
+        function init() {
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x1a0a0a, 0.02);
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 25;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Limit pixel ratio for mobile performance
+            renderer.shadowMap.enabled = true;
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+
+            // Lights
+            const ambient = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambient);
+
+            const spotLight = new THREE.SpotLight(0xffd700, 1.5);
+            spotLight.position.set(10, 20, 10);
+            spotLight.castShadow = true;
+            scene.add(spotLight);
+
+            const rimLight = new THREE.DirectionalLight(0xff69b4, 1);
+            rimLight.position.set(-5, 0, -10);
+            scene.add(rimLight);
+
+            createHeart();
+            createInnerSurprise();
+
+            // --- MOBILE OPTIMIZED EVENT LISTENERS ---
+            
+            // Handle both Mouse and Touch
+            window.addEventListener('mousedown', (e) => handleInput(e.clientX, e.clientY));
+            window.addEventListener('touchstart', (e) => {
+                e.preventDefault(); // Stop scrolling
+                handleInput(e.touches[0].clientX, e.touches[0].clientY);
+            }, {passive: false});
+
+            window.addEventListener('resize', onResize, false);
+
+            animate();
+        }
+
+        // --- 2. INPUT HANDLING ---
+        function handleInput(x, y) {
+            if (isComplete) return;
+
+            // Normalize coordinates (-1 to +1)
+            mouse.x = (x / window.innerWidth) * 2 - 1;
+            mouse.y = -(y / window.innerHeight) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObject(heartMesh);
+
+            if (intersects.length > 0) {
+                takeBite(intersects[0].point);
+            }
+        }
+
+        // --- 3. OBJECTS ---
+        function createHeart() {
+            const x = 0, y = 0;
+            const heartShape = new THREE.Shape();
+            heartShape.moveTo(x + 5, y + 5);
+            heartShape.bezierCurveTo(x + 5, y + 5, x + 4, y, x, y);
+            heartShape.bezierCurveTo(x - 6, y, x - 6, y + 7, x - 6, y + 7);
+            heartShape.bezierCurveTo(x - 6, y + 11, x - 3, y + 15.4, x + 5, y + 19);
+            heartShape.bezierCurveTo(x + 12, y + 15.4, x + 16, y + 11, x + 16, y + 7);
+            heartShape.bezierCurveTo(x + 16, y + 7, x + 16, y, x + 10, y);
+            heartShape.bezierCurveTo(x + 7, y, x + 5, y + 5, x + 5, y + 5);
+
+            const geometry = new THREE.ExtrudeGeometry(heartShape, {
+                depth: 3, bevelEnabled: true, bevelSegments: 5, steps: 2, bevelSize: 1, bevelThickness: 1
+            });
+            geometry.center();
+
+            heartMesh = new THREE.Mesh(geometry, materials.dark);
+            heartMesh.rotation.z = Math.PI;
+            heartMesh.rotation.x = Math.PI;
+            scene.add(heartMesh);
+        }
+
+        function createInnerSurprise() {
+            // Procedural Texture for inner cube
+            const canvas = document.createElement('canvas');
+            canvas.width = 512; canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            
+            ctx.fillStyle = '#fff0f5';
+            ctx.fillRect(0,0,512,512);
+            ctx.fillStyle = '#ff69b4';
+            ctx.font = 'bold 100px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('❤️', 256, 200);
+            ctx.font = 'bold 50px Arial';
+            ctx.fillStyle = '#333';
+            ctx.fillText('I Love You', 256, 320);
+            ctx.strokeStyle = '#ff69b4';
+            ctx.lineWidth = 20;
+            ctx.strokeRect(20,20,472,472);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            const geometry = new THREE.BoxGeometry(3.5, 3.5, 3.5);
+            innerSurprise = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: texture }));
+            scene.add(innerSurprise);
+        }
+
+        // --- 4. GAME LOGIC ---
+        function takeBite(point) {
+            if (bites >= maxBites) return;
+
+            playCrunch();
+            spawnParticles(point, 10);
+            bites++;
+            
+            const progress = bites / maxBites;
+            const newScale = 1 - (progress * 0.95);
+            heartMesh.scale.setScalar(newScale);
+            
+            document.getElementById('hint').style.opacity = 0;
+
+            if (bites >= maxBites) {
+                isComplete = true;
+                spawnParticles(point, 40);
+                scene.remove(heartMesh);
+                setTimeout(() => {
+                    document.getElementById('final-card').classList.add('visible');
+                    camera.position.z = 18; // Zoom in slightly
+                }, 500);
+            }
+        }
+
+        function spawnParticles(pos, count) {
+            const geo = new THREE.DodecahedronGeometry(0.3);
+            const mat = new THREE.MeshLambertMaterial({ color: heartMesh.material.color });
+            
+            for(let i=0; i<count; i++) {
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.copy(pos);
+                mesh.velocity = new THREE.Vector3(
+                    (Math.random() - 0.5) * 1.5,
+                    (Math.random() - 0.5) * 1.5,
+                    Math.random() * 2
+                );
+                scene.add(mesh);
+                particles.push(mesh);
+            }
+        }
+
+        // --- 5. AUDIO & SYSTEM ---
+        
+        // Start Screen Handler
+        const startScreen = document.getElementById('start-screen');
+        // Mobile browsers require touch event to unlock audio
+        startScreen.addEventListener('click', startApp);
+        startScreen.addEventListener('touchstart', startApp, {passive: false});
+
+        function startApp(e) {
+            e.preventDefault();
+            startScreen.style.opacity = '0';
+            setTimeout(() => { startScreen.style.display = 'none'; }, 800);
+            document.getElementById('ui-layer').style.opacity = '1';
+
+            // Init Audio
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const bgm = document.getElementById('bg-music');
+            bgm.play().catch(() => console.log('BGM failed autostart'));
+        }
+
+        function playCrunch() {
+            if (!audioContext) return;
+            if (audioContext.state === 'suspended') audioContext.resume();
+
+            const bufferSize = audioContext.sampleRate * 0.1;
+            const buffer = audioContext.createBuffer(1, bufferSize, audioContext.sampleRate);
+            const data = buffer.getChannelData(0);
+
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.exp(-5 * (i / bufferSize));
+            }
+
+            const noise = audioContext.createBufferSource();
+            noise.buffer = buffer;
+            const filter = audioContext.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 1000;
+            noise.connect(filter);
+            filter.connect(audioContext.destination);
+            noise.start();
+        }
+
+        function setFlavor(type, btn) {
+            document.querySelectorAll('.flavor-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            if (heartMesh) heartMesh.material = materials[type];
+        }
+
+        function resetExp() {
+            isComplete = false;
+            bites = 0;
+            heartMesh.scale.set(1,1,1);
+            scene.add(heartMesh);
+            document.getElementById('final-card').classList.remove('visible');
+            document.getElementById('hint').style.opacity = 0.8;
+            camera.position.z = 25;
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = Date.now() * 0.001;
+
+            if (heartMesh && !isComplete) {
+                heartMesh.rotation.y = Math.sin(time * 0.5) * 0.3;
+                heartMesh.rotation.z = Math.PI + Math.sin(time) * 0.05;
+                heartMesh.position.y = Math.sin(time * 1.5) * 0.5;
+            }
+            if(innerSurprise) {
+                innerSurprise.rotation.y += 0.01;
+                if(heartMesh) innerSurprise.position.y = heartMesh.position.y;
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.position.add(p.velocity);
+                p.velocity.y -= 0.05; 
+                p.scale.multiplyScalar(0.95);
+                if (p.scale.x < 0.05) { scene.remove(p); particles.splice(i, 1); }
+            }
+            renderer.render(scene, camera);
+        }
+
+        function onResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        init();
+    </script>
+</body>
+</html>

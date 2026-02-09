@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Propose Day!</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Poppins:wght@300;500;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 99%, #fad0c4 100%);
+            overflow: hidden;
+            font-family: 'Poppins', sans-serif;
+            position: relative;
+        }
+
+        /* Floating Hearts Background */
+        .heart-bg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .heart-bg span {
+            position: absolute;
+            bottom: -50px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            animation: rise 10s infinite ease-in;
+            clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 50% 80%, 18% 100%, 0% 38%);
+            background: #ff4757;
+        }
+
+        @keyframes rise {
+            0% { transform: translateY(0) scale(0.5); opacity: 0; }
+            50% { opacity: 0.8; }
+            100% { transform: translateY(-120vh) scale(1.5); opacity: 0; }
+        }
+
+        /* Glassmorphism Card */
+        .container {
+            position: relative;
+            z-index: 10;
+            background: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            padding: 40px;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            transition: transform 0.3s ease;
+        }
+
+        .container:hover {
+            transform: translateY(-5px);
+        }
+
+        h1 {
+            font-family: 'Dancing Script', cursive;
+            font-size: 3.5rem;
+            color: #d63031;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .typing-text {
+            font-size: 1.2rem;
+            color: #2d3436;
+            margin-bottom: 30px;
+            min-height: 50px;
+            display: block;
+        }
+
+        .image-placeholder {
+            width: 150px;
+            height: 150px;
+            margin: 0 auto 20px;
+            background: url('https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExeDZ1ZHloY21jbWpnZWVrYW9pZTEycXNhcG5va3c0OWEzNTNwbmFmOCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/z4lwT4QTkK3sYITR7Z/giphy.gif') center/cover no-repeat;
+            border-radius: 50%;
+            border: 5px solid white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            position: relative;
+            height: 60px; /* Space for moving button */
+        }
+
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .btn-yes {
+            background: #ff6b81;
+            color: white;
+        }
+
+        .btn-yes:hover {
+            background: #ff4757;
+            transform: scale(1.1);
+            box-shadow: 0 8px 15px rgba(255, 71, 87, 0.4);
+        }
+
+        .btn-no {
+            background: #ffffff;
+            color: #636e72;
+            position: absolute; /* Allows movement */
+            left: 55%; /* Start position next to Yes */
+        }
+
+        /* Success Message Overlay */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .message-box {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            animation: popup 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popup {
+            from { transform: scale(0); }
+            to { transform: scale(1); }
+        }
+
+        .message-box h2 {
+            color: #ff4757;
+            font-family: 'Dancing Script', cursive;
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        .message-box p {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+        }
+        
+        /* Canvas for confetti */
+        #confetti {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 99;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="heart-bg" id="heartBg"></div>
+
+    <div class="container">
+        <div class="image-placeholder"></div>
+        
+        <h1>Happy Propose Day!</h1>
+        
+        <p class="typing-text" id="typewriter"></p>
+
+        <div class="btn-group">
+            <button class="btn-yes" onclick="acceptLove()">Yes, I Will! 💖</button>
+            <button class="btn-no" id="btnNo" onmouseover="moveButton()">No 😢</button>
+        </div>
+    </div>
+
+    <div class="overlay" id="successOverlay">
+        <canvas id="confetti"></canvas>
+        <div class="message-box">
+            <h2>Yay! She said Yes! ❤️</h2>
+            <p>You just made me the happiest person alive!</p>
+            <p style="font-size: 3rem;">💑</p>
+        </div>
+    </div>
+
+    <script>
+        // 1. Background Hearts Generator
+        function createHearts() {
+            const container = document.getElementById('heartBg');
+            const heartCount = 20;
+            for(let i=0; i<heartCount; i++){
+                let span = document.createElement('span');
+                let size = Math.random() * 30 + 10;
+                span.style.width = size + 'px';
+                span.style.height = size + 'px';
+                span.style.left = Math.random() * 100 + '%';
+                span.style.animationDuration = (Math.random() * 5 + 5) + 's';
+                span.style.animationDelay = Math.random() * 5 + 's';
+                container.appendChild(span);
+            }
+        }
+        createHearts();
+
+        // 2. Typing Effect Logic
+        const textToType = "My heart beats only for you. Will you be mine forever?";
+        const typeWriterElement = document.getElementById('typewriter');
+        let i = 0;
+
+        function typeWriter() {
+            if (i < textToType.length) {
+                typeWriterElement.innerHTML += textToType.charAt(i);
+                i++;
+                setTimeout(typeWriter, 50); // Speed of typing
+            }
+        }
+        // Start typing after a slight delay
+        setTimeout(typeWriter, 1000);
+
+        // 3. Move "No" Button Logic
+        const btnNo = document.getElementById('btnNo');
+        function moveButton() {
+            const x = Math.random() * (window.innerWidth - btnNo.offsetWidth - 100); // Keep within bounds roughly
+            const y = Math.random() * (window.innerHeight - btnNo.offsetHeight - 100);
+            
+            // Limit movement to within container area mostly or crazy mode:
+            // Let's keep it somewhat near but unpredictable
+            const randomX = Math.floor(Math.random() * 200) - 100;
+            const randomY = Math.floor(Math.random() * 200) - 100;
+
+            btnNo.style.position = 'absolute';
+            btnNo.style.transform = `translate(${randomX}px, ${randomY}px)`;
+        }
+        
+        // Also move on click just in case mobile users tap fast
+        btnNo.addEventListener('click', moveButton);
+
+        // 4. Accept Love & Confetti
+        function acceptLove() {
+            document.getElementById('successOverlay').classList.add('active');
+            startConfetti();
+        }
+
+        // 5. Simple Confetti Script (Canvas)
+        const canvas = document.getElementById("confetti");
+        const ctx = canvas.getContext("2d");
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function startConfetti() {
+            const colors = ['#ff4757', '#2ed573', '#1e90ff', '#ffa502'];
+            
+            for (let i = 0; i < 300; i++) {
+                particles.push({
+                    x: canvas.width / 2,
+                    y: canvas.height / 2,
+                    w: Math.random() * 10 + 5,
+                    h: Math.random() * 10 + 5,
+                    dx: Math.random() * 10 - 5,
+                    dy: Math.random() * 10 - 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    tilt: Math.floor(Math.random() * 10) - 10,
+                    tiltAngleIncremental: Math.random() * 0.07 + 0.05,
+                    tiltAngle: 0
+                });
+            }
+            updateConfetti();
+        }
+
+        function updateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p, index) => {
+                p.tiltAngle += p.tiltAngleIncremental;
+                p.y += (Math.cos(p.tiltAngle) + 1 + p.h / 2) / 2;
+                p.x += Math.sin(p.tiltAngle) * 2;
+                p.y += 2; // Gravity
+                p.x += p.dx;
+                p.y += p.dy;
+                p.dy += 0.05; // Gravity acceleration
+
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.rect(p.x, p.y, p.w, p.h);
+                ctx.fill();
+
+                if (p.y > canvas.height) particles.splice(index, 1);
+            });
+
+            if (particles.length > 0) requestAnimationFrame(updateConfetti);
+        }
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Rose Day</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #1a0b0e 0%, #000000 100%);
+            font-family: 'Playfair Display', serif; /* Elegant font */
+            color: white;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        /* UI Overlay */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 40px;
+            box-sizing: border-box;
+            z-index: 2;
+        }
+
+        .header {
+            text-align: center;
+            opacity: 0;
+            animation: fadeIn 3s forwards 1s;
+        }
+
+        h1 {
+            font-size: 4rem;
+            margin: 0;
+            background: -webkit-linear-gradient(#ff4d6d, #c9184a);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(255, 77, 109, 0.3);
+            letter-spacing: 5px;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #ffccd5;
+            margin-top: 10px;
+            font-style: italic;
+        }
+
+        /* Button Area */
+        .controls {
+            text-align: center;
+            pointer-events: auto;
+            margin-bottom: 30px;
+            opacity: 0;
+            animation: slideUp 1s forwards 2s;
+        }
+
+        button {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid #ff4d6d;
+            color: #ff4d6d;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        button:hover {
+            background: #ff4d6d;
+            color: white;
+            box-shadow: 0 0 20px #ff4d6d;
+        }
+
+        /* Animations */
+        @keyframes fadeIn { to { opacity: 1; } }
+        @keyframes slideUp { 
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Loading Spinner */
+        #loader {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #ff4d6d;
+            font-size: 1.5rem;
+            transition: opacity 0.5s;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div id="loader">Growing your rose...</div>
+
+    <div class="overlay">
+        <div class="header">
+            <h1>Happy Rose Day</h1>
+            <div class="subtitle">A rose that lasts forever, just like my love.</div>
+        </div>
+        
+        <div class="controls">
+            <button onclick="bloomRose()">Bloom & Glow</button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        // --- 1. SETUP SCENE ---
+        const scene = new THREE.Scene();
+        // Add subtle fog to blend the rose into the darkness
+        scene.fog = new THREE.FogExp2(0x000000, 0.03);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 5, 12);
+        camera.lookAt(0, 1, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true; // Shadows make it realistic
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
+        document.body.appendChild(renderer.domElement);
+
+        // --- 2. LIGHTING (Cinematic) ---
+        const ambientLight = new THREE.AmbientLight(0x222222);
+        scene.add(ambientLight);
+
+        // Main Spotlight (The "Studio" Light)
+        const spotLight = new THREE.SpotLight(0xff4d6d, 1);
+        spotLight.position.set(5, 10, 5);
+        spotLight.angle = 0.5;
+        spotLight.penumbra = 0.5;
+        spotLight.castShadow = true;
+        scene.add(spotLight);
+
+        // Backlight (Rim light for drama)
+        const backLight = new THREE.DirectionalLight(0x4444ff, 0.5);
+        backLight.position.set(-5, 5, -10);
+        scene.add(backLight);
+
+        // --- 3. BUILD THE ROSE (Procedural Geometry) ---
+        const roseGroup = new THREE.Group();
+        
+        // Materials
+        // Uses MeshStandardMaterial for a "Velvet" look (High roughness, clearcoat)
+        const petalMaterial = new THREE.MeshStandardMaterial({
+            color: 0x990033,      // Deep Red
+            emissive: 0x220011,   // Slight inner glow
+            roughness: 0.6,       // Not too shiny (velvet)
+            metalness: 0.1,
+            side: THREE.DoubleSide,
+            flatShading: false
+        });
+
+        const stemMaterial = new THREE.MeshStandardMaterial({
+            color: 0x2d5a27,
+            roughness: 0.8
+        });
+
+        // Function to create a single petal shape
+        function createPetal(scale, angle, lift, curve) {
+            // We use a Sphere geometry, cut it, and squash it to look like a cup/petal
+            const geometry = new THREE.SphereGeometry(scale, 16, 16, 0, Math.PI * 2, 0, Math.PI/2.5);
+            
+            // Squash geometry to make it look like a petal
+            geometry.scale(1, 0.4, 1); 
+
+            const petal = new THREE.Mesh(geometry, petalMaterial);
+            
+            // Position logic based on spiral (Phyllotaxis)
+            petal.rotation.x = Math.PI / 2 + curve; // Tilt upward
+            petal.position.y = lift;
+            
+            // Create a wrapper to handle the rotation around the center
+            const wrapper = new THREE.Group();
+            wrapper.add(petal);
+            wrapper.rotation.y = angle;
+            
+            // Push petal outward from center
+            petal.position.z = scale * 0.4; 
+
+            petal.castShadow = true;
+            petal.receiveShadow = true;
+            
+            return wrapper;
+        }
+
+        // Generate Petals in a Fibonacci Spiral
+        const petalCount = 18;
+        const goldenAngle = 137.5 * (Math.PI / 180); // 2.399 radians
+
+        for (let i = 0; i < petalCount; i++) {
+            const angle = i * goldenAngle;
+            // Radius grows as we go out
+            const scale = 0.5 + (i * 0.15); 
+            // Lift goes up slightly then down for outer petals
+            const lift = (i * 0.1); 
+            // Curve flattens for outer petals
+            const curve = (i * 0.05); 
+
+            const petalWrapper = createPetal(scale, angle, lift, curve);
+            
+            // Add custom data for animation later
+            petalWrapper.userData = {
+                initialScale: scale,
+                index: i
+            };
+
+            roseGroup.add(petalWrapper);
+        }
+
+        // Add Stem
+        const stemGeo = new THREE.CylinderGeometry(0.1, 0.15, 6, 8);
+        const stem = new THREE.Mesh(stemGeo, stemMaterial);
+        stem.position.y = -3;
+        stem.castShadow = true;
+        roseGroup.add(stem);
+
+        // Add Leaves (Simple cones flattened)
+        const leafGeo = new THREE.ConeGeometry(0.5, 1.5, 4);
+        leafGeo.scale(1, 0.1, 2);
+        const leaf1 = new THREE.Mesh(leafGeo, stemMaterial);
+        leaf1.position.set(0, -1.5, 0);
+        leaf1.rotation.z = Math.PI / 3;
+        roseGroup.add(leaf1);
+
+        const leaf2 = leaf1.clone();
+        leaf2.position.set(0, -2.5, 0);
+        leaf2.rotation.z = -Math.PI / 3;
+        leaf2.rotation.y = Math.PI / 2;
+        roseGroup.add(leaf2);
+
+        scene.add(roseGroup);
+
+        // --- 4. PARTICLES (Floating Pollen/Magic) ---
+        const particlesGeo = new THREE.BufferGeometry();
+        const pCount = 200;
+        const pPos = new Float32Array(pCount * 3);
+        const pSpeeds = [];
+
+        for(let i=0; i<pCount; i++) {
+            pPos[i*3] = (Math.random() - 0.5) * 15; // x
+            pPos[i*3+1] = (Math.random() - 0.5) * 15; // y
+            pPos[i*3+2] = (Math.random() - 0.5) * 15; // z
+            pSpeeds.push(Math.random() * 0.02 + 0.005);
+        }
+
+        particlesGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+        const particlesMat = new THREE.PointsMaterial({
+            color: 0xff4d6d,
+            size: 0.1,
+            transparent: true,
+            opacity: 0.6,
+            blending: THREE.AdditiveBlending
+        });
+
+        const particles = new THREE.Points(particlesGeo, particlesMat);
+        scene.add(particles);
+
+        // --- 5. ANIMATION LOOP ---
+        document.getElementById('loader').style.display = 'none'; // Hide loader
+        
+        let mouseX = 0;
+        let mouseY = 0;
+        
+        document.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX - window.innerWidth / 2) * 0.001;
+            mouseY = (e.clientY - window.innerHeight / 2) * 0.001;
+        });
+
+        // Bloom Animation State
+        let isBlooming = false;
+        let bloomTime = 0;
+
+        function bloomRose() {
+            if(isBlooming) return;
+            isBlooming = true;
+            
+            // Change button text
+            const btn = document.querySelector('button');
+            btn.innerText = "For You ❤️";
+            btn.style.boxShadow = "0 0 50px #ff4d6d";
+            
+            // Increase light
+            spotLight.intensity = 2;
+            petalMaterial.emissive.setHex(0x550022); // Make it glow
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const time = Date.now() * 0.001;
+
+            // 1. Slow Rotation of entire Rose
+            roseGroup.rotation.y += 0.005;
+            
+            // 2. Interactive Tilt
+            roseGroup.rotation.x += (mouseY * 0.5 - roseGroup.rotation.x) * 0.05;
+            roseGroup.rotation.z += (mouseX * 0.5 - roseGroup.rotation.z) * 0.05;
+
+            // 3. Particle Movement
+            const positions = particles.geometry.attributes.position.array;
+            for(let i=0; i<pCount; i++) {
+                positions[i*3+1] -= pSpeeds[i]; // Move down
+                if(positions[i*3+1] < -5) positions[i*3+1] = 5; // Reset to top
+            }
+            particles.geometry.attributes.position.needsUpdate = true;
+            particles.rotation.y = time * 0.1;
+
+            // 4. Bloom Animation Logic
+            if(isBlooming && bloomTime < 2) {
+                bloomTime += 0.01;
+                // Open up the petals
+                roseGroup.children.forEach((child, index) => {
+                    if (child.isGroup) { // Check if it's a petal wrapper
+                        // Rotate petal outward relative to its own center
+                        // Access the actual mesh inside the wrapper
+                        const petalMesh = child.children[0];
+                        petalMesh.rotation.x = (Math.PI / 2 + (index * 0.05)) - (bloomTime * 0.5); 
+                    }
+                });
+            } else if (!isBlooming) {
+                 // Subtle breathing animation when idle
+                 const breath = Math.sin(time) * 0.01;
+                 roseGroup.scale.set(1+breath, 1+breath, 1+breath);
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // Handle Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+    </script>
+</body>
+</html>

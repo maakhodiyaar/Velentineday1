@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Propose Day 💍</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Poppins',sans-serif;
+}
+
+body{
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background:linear-gradient(135deg,#ff4e91,#ff758c,#ff7eb3);
+overflow:hidden;
+color:white;
+text-align:center;
+}
+
+/* Floating Hearts */
+.heart-bg span{
+position:absolute;
+width:20px;
+height:20px;
+background:red;
+transform:rotate(45deg);
+animation:float 8s linear infinite;
+}
+
+.heart-bg span:before,
+.heart-bg span:after{
+content:'';
+position:absolute;
+width:20px;
+height:20px;
+background:red;
+border-radius:50%;
+}
+
+.heart-bg span:before{
+top:-10px;
+left:0;
+}
+
+.heart-bg span:after{
+left:-10px;
+top:0;
+}
+
+@keyframes float{
+0%{transform:translateY(100vh) rotate(45deg);}
+100%{transform:translateY(-10vh) rotate(45deg);}
+}
+
+/* Card */
+.card{
+background:rgba(255,255,255,0.15);
+padding:25px;
+border-radius:20px;
+backdrop-filter:blur(12px);
+box-shadow:0 0 30px rgba(0,0,0,0.3);
+width:90%;
+max-width:350px;
+position:relative;
+z-index:10;
+}
+
+/* 3D Heart */
+.heart{
+width:120px;
+height:120px;
+margin:20px auto;
+position:relative;
+transform-style:preserve-3d;
+animation:rotate 5s infinite linear;
+}
+
+@keyframes rotate{
+0%{transform:rotateY(0deg);}
+100%{transform:rotateY(360deg);}
+}
+
+.heart div{
+position:absolute;
+width:100px;
+height:100px;
+background:red;
+transform:rotate(45deg);
+top:10px;
+left:10px;
+}
+
+.heart div:before,
+.heart div:after{
+content:'';
+position:absolute;
+width:100px;
+height:100px;
+background:red;
+border-radius:50%;
+}
+
+.heart div:before{
+top:-50px;
+left:0;
+}
+
+.heart div:after{
+left:-50px;
+top:0;
+}
+
+button{
+margin:10px;
+padding:10px 20px;
+border:none;
+border-radius:25px;
+background:white;
+color:#ff4e91;
+font-weight:bold;
+cursor:pointer;
+transition:0.3s;
+}
+
+button:hover{
+background:#ff4e91;
+color:white;
+}
+
+#response{
+margin-top:15px;
+font-size:18px;
+min-height:40px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="heart-bg"></div>
+
+<div class="card">
+<h2>Happy Propose Day 💖</h2>
+
+<div class="heart">
+<div></div>
+</div>
+
+<p>
+From the moment I met you, my world became brighter 🌸  
+Will you be mine forever?
+</p>
+
+<button id="yesBtn" onclick="yesClick()">Yes 💕</button>
+<button id="noBtn" onclick="noClick()">No 😢</button>
+
+<p id="response"></p>
+</div>
+
+<script>
+
+/* Floating Hearts Generate */
+const heartBg=document.querySelector('.heart-bg');
+for(let i=0;i<25;i++){
+let span=document.createElement('span');
+span.style.left=Math.random()*100+'vw';
+span.style.animationDuration=(5+Math.random()*5)+'s';
+heartBg.appendChild(span);
+}
+
+/* No Button Logic */
+const responses = [
+"Are you sure? 🥺",
+"Please think once again 💔",
+"Main serious hoon 😔",
+"Mat karo aisa 😭",
+"Ab toh maan jao na ❤️"
+];
+
+let noCount = 0;
+
+function yesClick(){
+document.getElementById('response').innerHTML =
+"Yayyyyy 😍💍 You made me the happiest person alive ❤️";
+}
+
+function noClick(){
+
+const responseText = document.getElementById('response');
+const noBtn = document.getElementById('noBtn');
+const yesBtn = document.getElementById('yesBtn');
+
+if(noCount < responses.length){
+responseText.innerHTML = responses[noCount];
+noCount++;
+
+yesBtn.style.transform = `scale(${1 + noCount * 0.3})`;
+}
+
+if(noCount === responses.length){
+noBtn.style.display = "none";
+yesBtn.style.width = "100%";
+yesBtn.style.transform = "scale(1.2)";
+yesBtn.innerHTML = "Say Yes ❤️";
+responseText.innerHTML = "Bas ab sirf YES hi option hai 😘";
+}
+
+}
+
+</script>
+
+</body>
+</html>
